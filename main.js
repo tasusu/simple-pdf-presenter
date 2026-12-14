@@ -1,3 +1,4 @@
+import { pageLinks } from './pdf-links.js'
 import { readPdf, savePdf } from './pdf-store.js'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
@@ -13,6 +14,7 @@ const $ = selector => document.querySelector(selector)
 const stage = $('main')
 const sheet = $('#sheet')
 const ink = $('#ink')
+const links = $('#links')
 const pen = createDrauu({ el: ink, brush: { size: 4, mode: 'draw' } })
 const modes = document.querySelectorAll('[data-mode]')
 const colors = document.querySelectorAll('#colors button')
@@ -50,6 +52,8 @@ function selectMode(value) {
 }
 function applyMode(mode) {
   ink.dataset.mode = mode
+  if (mode !== 'cursor' && links.contains(document.activeElement)) document.activeElement.blur()
+  links.hidden = mode !== 'cursor'
   pen.mode = mode === 'eraseLine' ? mode : 'draw'
   const brush = brushes[mode]
   if (brush) {
@@ -70,12 +74,14 @@ for (const button of colors) button.onclick = () => {
 selectMode('draw')
 
 // Run before Drauu starts the stroke. Keep the selected tool unchanged.
+function isEraser(event) {
+  return event.pointerType === 'pen' && (event.button === 5 || (event.buttons & 32) !== 0)
+}
 let eraserContact = null
 ink.addEventListener('pointerdown', event => {
-  if (pen.drawing || event.pointerType !== 'pen') return
-  if (event.button !== 5 && !(event.buttons & 32)) return
+  if (pen.drawing || (mode !== 'eraseLine' && !isEraser(event))) return
 
-  applyMode('eraseLine')
+  if (mode !== 'eraseLine') applyMode('eraseLine')
   // Drauu checks crossings on movement only. Include the initial tap as well.
   const point = new DOMPoint(event.clientX, event.clientY)
     .matrixTransform(ink.getScreenCTM().inverse())
@@ -136,6 +142,7 @@ async function render() {
   const number = target
   renderTask?.cancel()
   updateButtons()
+  links.inert = true
   ink.style.pointerEvents = 'none'
   try {
     const page = await pdf.getPage(number)
@@ -148,9 +155,19 @@ async function render() {
     canvas.width = Math.ceil(viewport.width)
     canvas.height = Math.ceil(viewport.height)
     renderTask = page.render({ canvas, viewport })
-    await renderTask.promise
+    const annotations = pageLinks(pdf, page, viewport,
+      number => {
+        if (!links.hidden && !links.inert) move(number - target)
+      },
+      () => message('リンク先のページが見つかりません')
+    ).catch(error => {
+      console.warn('Could not load PDF links', error)
+      return document.createDocumentFragment()
+    })
+    const [, layer] = await Promise.all([renderTask.promise, annotations])
     if (id !== renderId) return
-    $('canvas').replaceWith(canvas)
+    links.replaceChildren(layer)
+    $('#sheet canvas').replaceWith(canvas)
     sheet.style.width = width * fit + 'px'
     sheet.style.height = height * fit + 'px'
     ink.setAttribute('viewBox', inkViewBox(width, height))
@@ -171,6 +188,7 @@ async function render() {
     message('ページを描画できませんでした')
   } finally {
     if (id === renderId) {
+      links.inert = false
       ink.style.pointerEvents = ''
       updateButtons()
     }

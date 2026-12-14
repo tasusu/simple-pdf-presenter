@@ -2,11 +2,11 @@ import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { createDrauu } from 'drauu'
 import { createIcons, FileText, FolderOpen, Expand, Shrink, ChevronLeft, ChevronRight,
-  MousePointer2, PenLine, Eraser, Undo2, Trash2 } from 'lucide'
+  MousePointer2, PenLine, Highlighter, LayoutGrid, X, Eraser, Undo2, Trash2 } from 'lucide'
 
 GlobalWorkerOptions.workerSrc = worker
 createIcons({ icons: { FileText, FolderOpen, Expand, Shrink, ChevronLeft, ChevronRight,
-  MousePointer2, PenLine, Eraser, Undo2, Trash2 } })
+  MousePointer2, PenLine, Highlighter, LayoutGrid, X, Eraser, Undo2, Trash2 } })
 
 const $ = selector => document.querySelector(selector)
 const stage = $('main')
@@ -24,6 +24,10 @@ let target = 1
 let renderId = 0
 let loadId = 0
 let mode = 'draw'
+const brushes = {
+  draw: { size: 4, color: colors[0] },
+  highlight: { size: 32, color: colors[3] },
+}
 // Keep references to completed strokes so undo also works after switching pages.
 const histories = new Map()
 function history() {
@@ -31,6 +35,7 @@ function history() {
   return histories.get(current)
 }
 function updateButtons() {
+  $('#overview').disabled = !pdf
   $('#prev').disabled = !pdf || target <= 1
   $('#next').disabled = !pdf || target >= pdf.numPages
   $('#undo').disabled = history().length <= 1
@@ -40,16 +45,23 @@ function selectMode(value) {
   mode = value
   ink.dataset.mode = mode
   pen.mode = mode === 'eraseLine' ? mode : 'draw'
+  const brush = brushes[mode]
+  if (brush) {
+    pen.brush.size = brush.size
+    const color = brush.color.style.getPropertyValue('--color')
+    pen.brush.color = mode === 'highlight' ? color + '66' : color // 40% opacity
+    for (const button of colors) button.setAttribute('aria-pressed', button === brush.color)
+  }
   for (const button of modes)
     button.setAttribute('aria-pressed', button.dataset.mode === mode)
 }
 for (const button of modes) button.onclick = () => selectMode(button.dataset.mode)
 for (const button of colors) button.onclick = () => {
-  pen.brush.color = button.style.getPropertyValue('--color')
-  for (const other of colors) other.setAttribute('aria-pressed', other === button)
-  selectMode('draw')
+  const tool = mode === 'highlight' ? 'highlight' : 'draw'
+  brushes[tool].color = button
+  selectMode(tool)
 }
-colors[0].click()
+selectMode('draw')
 function restore() {
   pen.clear()
   ink.replaceChildren(...history().at(-1))
@@ -83,6 +95,10 @@ function message(text) {
   messageTimer = setTimeout(() => alert.hidden = true, 4000)
 }
 
+function inkViewBox(width, height) {
+  return '0 0 1600 ' + 1600 * height / width
+}
+
 async function render() {
   if (!pdf || !stage.clientHeight) return
   const id = ++renderId
@@ -106,7 +122,7 @@ async function render() {
     $('canvas').replaceWith(canvas)
     sheet.style.width = width * fit + 'px'
     sheet.style.height = height * fit + 'px'
-    ink.setAttribute('viewBox', '0 0 1600 ' + 1600 * height / width)
+    ink.setAttribute('viewBox', inkViewBox(width, height))
     if (current !== number) {
       current = number
       restore()
@@ -139,6 +155,7 @@ async function openPdf(file) {
     }).promise
     if (id !== loadId) return doc.loadingTask.destroy()
     $('[role=alert]').hidden = true
+    slides.close()
     const previous = pdf
     pdf = doc
     current = 0
@@ -171,6 +188,80 @@ function move(delta) {
 $('#prev').onclick = () => move(-1)
 $('#next').onclick = () => move(1)
 
+const slides = $('#slides')
+const grid = $('#grid')
+$('#close').onclick = () => slides.close()
+$('#overview').onclick = () => {
+  if (pen.drawing || slides.open) return
+  const doc = pdf
+  const tasks = new Set()
+  // Render only visible rows and their neighbors, even for long decks.
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      observer.unobserve(entry.target)
+      thumbnail(entry.target)
+    }
+  }, { root: grid, rootMargin: '250px' })
+
+  async function thumbnail(button) {
+    try {
+      const page = await doc.getPage(Number(button.value))
+      if (!button.isConnected || !slides.open) return
+      const size = page.getViewport({ scale: 1 })
+      const viewport = page.getViewport({ scale: Math.min(480 / size.width, 320 / size.height) })
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.ceil(viewport.width)
+      canvas.height = Math.ceil(viewport.height)
+      const task = page.render({ canvas, viewport })
+      tasks.add(task)
+      try {
+        await task.promise
+        button.prepend(canvas)
+        const strokes = histories.get(page.pageNumber)?.at(-1)
+        if (strokes?.length) {
+          const overlay = document.createElementNS(ink.namespaceURI, 'svg')
+          overlay.setAttribute('viewBox', inkViewBox(size.width, size.height))
+          overlay.setAttribute('aria-hidden', 'true')
+          // Keep the original SVG nodes in the slide and its undo history.
+          for (const stroke of strokes) overlay.append(stroke.cloneNode(true))
+          canvas.after(overlay)
+        }
+      } finally {
+        tasks.delete(task)
+      }
+    } catch (error) {
+      if (button.isConnected && error.name !== 'RenderingCancelledException')
+        button.prepend('プレビューなし')
+    }
+  }
+
+  slides.onclose = () => {
+    observer.disconnect()
+    for (const task of tasks) task.cancel()
+    grid.replaceChildren()
+    reveal()
+  }
+  for (let n = 1; n <= doc.numPages; n++) {
+    const button = document.createElement('button')
+    button.value = n
+    button.setAttribute('aria-label', n + ' ページ')
+    if (n === target) button.setAttribute('aria-current', 'page')
+    const label = document.createElement('span')
+    label.textContent = n
+    button.append(label)
+    button.onclick = () => {
+      slides.close()
+      move(n - target)
+    }
+    grid.append(button)
+    observer.observe(button)
+  }
+  slides.showModal()
+  grid.children[target - 1].focus({ preventScroll: true })
+  grid.children[target - 1].scrollIntoView({ block: 'center' })
+}
+
 async function fullscreen() {
   try {
     if (document.fullscreenElement) await document.exitFullscreen()
@@ -192,6 +283,10 @@ document.onpointermove = document.onpointerdown = reveal
 document.onkeydown = event => {
   if (event.altKey || pen.drawing) return
   const key = event.key.toLowerCase()
+  if (slides.open) {
+    if (key === 'g' && !event.repeat) slides.close()
+    return
+  }
   if (event.ctrlKey || event.metaKey) {
     if (key !== 'z' || event.shiftKey) return
     event.preventDefault()
@@ -201,6 +296,8 @@ document.onkeydown = event => {
   if (key === 'arrowright') move(1)
   else if (key === 'arrowleft') move(-1)
   else if (key === 'f' && !event.repeat) fullscreen()
+  else if (key === 'g' && !event.repeat) $('#overview').click()
+  else if (key === 'h') selectMode('highlight')
   else if (key === 'p') selectMode('draw')
   else if (key === 'e') selectMode('eraseLine')
   else if (key === 'v') selectMode('cursor')

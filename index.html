@@ -18,12 +18,14 @@
   <main><div id="sheet"><canvas></canvas><svg id="ink"></svg></div></main>
   <footer>
     <nav aria-label="プレゼンテーション操作">
+      <button id="overview" title="スライド一覧 (G)" aria-haspopup="dialog"><i data-lucide="layout-grid"></i></button>
       <button id="prev" title="前のページ (←)"><i data-lucide="chevron-left"></i></button>
       <output><b id="page">–</b> / <span id="count">–</span></output>
       <button id="next" title="次のページ (→)"><i data-lucide="chevron-right"></i></button>
       <hr>
       <button data-mode="cursor" title="ポインター (V)"><i data-lucide="mouse-pointer-2"></i></button>
       <button data-mode="draw" title="ペン (P)"><i data-lucide="pen-line"></i></button>
+      <button data-mode="highlight" title="蛍光ペン (H)"><i data-lucide="highlighter"></i></button>
       <button data-mode="eraseLine" title="消しゴム (E)"><i data-lucide="eraser"></i></button>
       <hr>
       <div id="colors">
@@ -37,6 +39,13 @@
       <button id="clear" title="このページの書き込みを消去"><i data-lucide="trash-2"></i></button>
     </nav>
   </footer>
+  <dialog id="slides" aria-labelledby="slides-title">
+    <div class="heading">
+      <h2 id="slides-title">スライド一覧</h2>
+      <button id="close" title="一覧を閉じる (Esc)"><i data-lucide="x"></i></button>
+    </div>
+    <div id="grid"></div>
+  </dialog>
   <button id="exit" title="全画面表示を終了 (F)"><i data-lucide="shrink"></i></button>
   <div role="alert" hidden></div>
   <script type="module" src="/main.js"></script>

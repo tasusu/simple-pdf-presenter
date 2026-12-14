@@ -1,0 +1,19 @@
+{
+  "name": "simple-pdf-presenter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "drauu": "^1.0.0",
+    "lucide": "^1.91.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2",
+    "vite-plugin-static-copy": "^4.1.1"
+  }
+}

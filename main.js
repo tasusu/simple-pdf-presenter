@@ -42,7 +42,11 @@ function updateButtons() {
   $('#clear').disabled = !ink.childElementCount
 }
 function selectMode(value) {
+  if (pen.drawing) return
   mode = value
+  applyMode(mode)
+}
+function applyMode(mode) {
   ink.dataset.mode = mode
   pen.mode = mode === 'eraseLine' ? mode : 'draw'
   const brush = brushes[mode]
@@ -62,19 +66,44 @@ for (const button of colors) button.onclick = () => {
   selectMode(tool)
 }
 selectMode('draw')
+
+// Run before Drauu starts the stroke. Keep the selected tool unchanged.
+let eraserContact = null
+ink.addEventListener('pointerdown', event => {
+  if (pen.drawing || event.pointerType !== 'pen') return
+  if (event.button !== 5 && !(event.buttons & 32)) return
+
+  applyMode('eraseLine')
+  // Drauu checks crossings on movement only. Include the initial tap as well.
+  const point = new DOMPoint(event.clientX, event.clientY)
+    .matrixTransform(ink.getScreenCTM().inverse())
+  eraserContact = [...ink.children].filter(path =>
+    path.isPointInStroke(point) || (path.getAttribute('stroke-width') === '0' && path.isPointInFill(point))
+  )
+}, { capture: true })
+
 function restore() {
   pen.clear()
   ink.replaceChildren(...history().at(-1))
   selectMode(mode)
   updateButtons()
 }
+// Drauu emits end on both pointerup and pointercancel for the active pointer.
 pen.on('end', () => {
+  if (eraserContact) {
+    for (const path of eraserContact) path.remove()
+  }
   const stack = history()
   if (ink.childElementCount !== stack.at(-1).length) {
     stack.push([...ink.children])
     if (stack.length > 101) stack.shift()
   }
-  updateButtons()
+  if (eraserContact) {
+    eraserContact = null
+    restore()
+  } else {
+    updateButtons()
+  }
 })
 $('#undo').onclick = () => {
   if (pen.drawing || history().length < 2) return

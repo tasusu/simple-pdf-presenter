@@ -1,3 +1,4 @@
+import { readPdf, savePdf } from './pdf-store.js'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { createDrauu } from 'drauu'
@@ -23,6 +24,7 @@ let current = 0
 let target = 1
 let renderId = 0
 let loadId = 0
+let fileKey
 let mode = 'draw'
 const brushes = {
   draw: { size: 4, color: colors[0] },
@@ -154,6 +156,10 @@ async function render() {
     ink.setAttribute('viewBox', inkViewBox(width, height))
     if (current !== number) {
       current = number
+      if (fileKey) {
+        const params = new URLSearchParams({ file: $('#name').textContent, id: fileKey, page: current })
+        window.history.replaceState(null, '', '#' + params)
+      }
       restore()
     }
     $('#page').textContent = current
@@ -172,7 +178,7 @@ async function render() {
 }
 new ResizeObserver(render).observe(stage)
 
-async function openPdf(file) {
+async function openPdf(file, savedKey, page = 1) {
   const id = ++loadId
   const base = new URL('/pdfjs/', location.href).href
   try {
@@ -183,12 +189,26 @@ async function openPdf(file) {
       iccUrl: base + 'iccs/', isEvalSupported: false,
     }).promise
     if (id !== loadId) return doc.loadingTask.destroy()
+    let key = savedKey
+    if (file && !key) {
+      try {
+        key = await savePdf(file)
+      } catch (error) {
+        console.warn('Could not cache PDF', error)
+      }
+      if (id !== loadId) return doc.loadingTask.destroy()
+    }
     $('[role=alert]').hidden = true
+    fileKey = key
+    if (file && !key) {
+      window.history.replaceState(null, '', location.pathname + location.search)
+      message('PDFを保存できなかったため、再読み込み後は開き直してください')
+    }
     slides.close()
     const previous = pdf
     pdf = doc
     current = 0
-    target = 1
+    target = Number.isInteger(page) && page >= 1 && page <= doc.numPages ? page : 1
     histories.clear()
     $('#name').textContent = file?.name ?? 'Fourier-Series.pdf'
     await render()
@@ -333,5 +353,26 @@ document.onkeydown = event => {
   else return
   event.preventDefault()
 }
+async function start() {
+  const params = new URLSearchParams(location.hash.slice(1))
+  const name = params.get('file')
+  if (!name) return openPdf()
+
+  const key = params.get('id')
+  $('#name').textContent = name
+  let file
+  try {
+    if (key) file = await readPdf(key)
+  } catch (error) {
+    console.warn('Could not restore PDF', error)
+  }
+  if (loadId) return // A file was opened while waiting for IndexedDB.
+  if (file?.name === name) return openPdf(file, key, Number(params.get('page')))
+
+  const alert = $('[role=alert]')
+  alert.textContent = 'このブラウザにPDFがありません。「PDFを開く」から選択してください。'
+  alert.hidden = false
+}
+
 updateButtons()
-openPdf()
+start()

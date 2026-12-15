@@ -3,11 +3,11 @@ import { readPdf, savePdf } from './pdf-store.js'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { createDrauu } from 'drauu'
-import { createIcons, FileText, FolderOpen, Expand, Shrink, ChevronLeft, ChevronRight,
+import { createIcons, FileText, FolderOpen, Expand, Shrink, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight,
   MousePointer2, PenLine, Highlighter, LayoutGrid, X, Eraser, Undo2, Trash2 } from 'lucide'
 
 GlobalWorkerOptions.workerSrc = worker
-createIcons({ icons: { FileText, FolderOpen, Expand, Shrink, ChevronLeft, ChevronRight,
+createIcons({ icons: { FileText, FolderOpen, Expand, Shrink, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight,
   MousePointer2, PenLine, Highlighter, LayoutGrid, X, Eraser, Undo2, Trash2 } })
 
 const $ = selector => document.querySelector(selector)
@@ -27,6 +27,8 @@ let target = 1
 let renderId = 0
 let loadId = 0
 let fileKey
+let trail = { back: [], forward: [] }
+let pendingTrail
 let mode = 'draw'
 const brushes = {
   draw: { size: 4, color: colors[0] },
@@ -39,6 +41,13 @@ function history() {
   return histories.get(current)
 }
 function updateButtons() {
+  for (const direction of ['back', 'forward']) {
+    const destination = historyTarget(direction)
+    $('#' + direction).disabled = current !== target || !destination
+    const action = direction === 'back' ? 'GoBack' : 'GoForward'
+    for (const button of links.querySelectorAll('[data-action="' + action + '"]'))
+      button.disabled = !destination
+  }
   $('#overview').disabled = !pdf
   $('#prev').disabled = !pdf || target <= 1
   $('#next').disabled = !pdf || target >= pdf.numPages
@@ -155,10 +164,7 @@ async function render() {
     canvas.width = Math.ceil(viewport.width)
     canvas.height = Math.ceil(viewport.height)
     renderTask = page.render({ canvas, viewport })
-    const annotations = pageLinks(pdf, page, viewport,
-      number => {
-        if (!links.hidden && !links.inert) move(number - target)
-      },
+    const annotations = pageLinks(pdf, page, viewport, followLink,
       () => message('リンク先のページが見つかりません')
     ).catch(error => {
       console.warn('Could not load PDF links', error)
@@ -172,10 +178,13 @@ async function render() {
     sheet.style.height = height * fit + 'px'
     ink.setAttribute('viewBox', inkViewBox(width, height))
     if (current !== number) {
+      // Only commit a jump once its page has actually replaced the previous one.
+      if (pendingTrail) trail = pendingTrail
+      pendingTrail = null
       current = number
       if (fileKey) {
         const params = new URLSearchParams({ file: $('#name').textContent, id: fileKey, page: current })
-        window.history.replaceState(null, '', '#' + params)
+        window.history.replaceState({ fileKey, current, trail }, '', '#' + params)
       }
       restore()
     }
@@ -184,6 +193,7 @@ async function render() {
   } catch (error) {
     if (id !== renderId) return
     console.error(error)
+    pendingTrail = null
     target = current || 1
     message('ページを描画できませんでした')
   } finally {
@@ -227,6 +237,11 @@ async function openPdf(file, savedKey, page = 1) {
     pdf = doc
     current = 0
     target = Number.isInteger(page) && page >= 1 && page <= doc.numPages ? page : 1
+    const saved = window.history.state
+    trail = savedKey && saved?.fileKey === savedKey && saved.current === target
+      ? saved.trail
+      : { back: [], forward: [] }
+    pendingTrail = null
     histories.clear()
     $('#name').textContent = file?.name ?? 'Fourier-Series.pdf'
     await render()
@@ -247,8 +262,39 @@ window.ondrop = event => {
   event.preventDefault()
   if (event.dataTransfer.files[0]) openPdf(event.dataTransfer.files[0])
 }
-function move(delta) {
+
+function followLink(number, action) {
+  if (links.hidden || links.inert) return
+  if (action === 'GoBack') return followHistory('back')
+  if (action === 'GoForward') return followHistory('forward')
+  if (number === current) return
+  if (action === 'PrevPage' || action === 'NextPage') return move(number - current)
+  move(number - current, { back: [...trail.back, current], forward: [] })
+}
+
+// Ordinary page turns can land on a history entry. Skip that entry rather
+// than making the user press Back or Forward twice.
+function historyTarget(direction) {
+  return trail[direction].findLast(page => page !== current)
+}
+
+function followHistory(direction) {
+  if (current !== target || pen.drawing || slides.open) return
+  const page = historyTarget(direction)
+  if (!page) return
+  const opposite = direction === 'back' ? 'forward' : 'back'
+  const stack = trail[direction]
+  move(page - current, {
+    [direction]: stack.slice(0, stack.lastIndexOf(page)),
+    [opposite]: [...trail[opposite], current],
+  })
+}
+$('#back').onclick = () => followHistory('back')
+$('#forward').onclick = () => followHistory('forward')
+
+function move(delta, nextTrail = null) {
   if (!pdf || pen.drawing || target + delta < 1 || target + delta > pdf.numPages) return
+  pendingTrail = nextTrail
   target += delta
   render()
 }
@@ -348,8 +394,16 @@ function reveal() {
 document.onfullscreenchange = reveal
 document.onpointermove = document.onpointerdown = reveal
 document.onkeydown = event => {
-  if (event.altKey || pen.drawing) return
   const key = event.key.toLowerCase()
+  if (event.altKey) {
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey &&
+        (key === 'arrowleft' || key === 'arrowright')) {
+      event.preventDefault()
+      followHistory(key === 'arrowleft' ? 'back' : 'forward')
+    }
+    return
+  }
+  if (pen.drawing) return
   if (slides.open) {
     if (key === 'g' && !event.repeat) slides.close()
     return

@@ -1,0 +1,21 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{pgffor}
+\setbeamertemplate{navigation symbols}{}
+\begin{document}
+\begin{frame}Title\end{frame}
+\begin{frame}[label=main]{Main argument}
+  \hyperlink{extra}{\beamergotobutton{Appendix}}
+  \hyperlink{other}{\beamergotobutton{Other}}
+  \hyperlink{main}{\beamergotobutton{Same page}}
+  \Acrobatmenu{GoForward}{\beamerbutton{Forward}}
+\end{frame}
+\begin{frame}[label=other]{Other}
+  \Acrobatmenu{GoBack}{\beamerbutton{Back}}
+\end{frame}
+\foreach \i in {4,...,19}{\begin{frame}Slide \i\end{frame}}
+\appendix
+\begin{frame}[label=extra]{Appendix}
+  \Acrobatmenu{GoBack}{\beamerbutton{Back}}
+  \hyperlink{other}{\beamergotobutton{Other}}
+\end{frame}
+\end{document}

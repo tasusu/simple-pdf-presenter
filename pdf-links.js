@@ -14,7 +14,7 @@ async function destinationPage(doc, page, { dest, action }) {
   return index + 1
 }
 
-export async function pageLinks(doc, page, viewport, jump, onError) {
+export async function pageLinks(doc, page, viewport, navigate, onError) {
   const links = document.createDocumentFragment()
   const annotations = await page.getAnnotations({ intent: 'display' })
   for (const item of annotations) {
@@ -27,6 +27,11 @@ export async function pageLinks(doc, page, viewport, jump, onError) {
       link.target = '_blank'
       link.rel = 'noopener noreferrer'
       link.draggable = false
+    } else if (item.action === 'GoBack' || item.action === 'GoForward') {
+      link = document.createElement('button')
+      link.dataset.action = item.action
+      link.title = item.action === 'GoBack' ? 'リンク履歴を戻る' : 'リンク履歴を進む'
+      link.onclick = () => navigate(null, item.action)
     } else if (item.dest || ['FirstPage', 'LastPage', 'NextPage', 'PrevPage'].includes(item.action)) {
       link = document.createElement('button')
       link.title = 'リンク先のスライドに移動'
@@ -34,7 +39,7 @@ export async function pageLinks(doc, page, viewport, jump, onError) {
         try {
           const number = await destinationPage(doc, page.pageNumber, item)
           if (!link.isConnected) return
-          if (Number.isInteger(number) && number >= 1 && number <= doc.numPages) jump(number)
+          if (Number.isInteger(number) && number >= 1 && number <= doc.numPages) navigate(number, item.action)
           else onError()
         } catch {
           if (link.isConnected) onError()

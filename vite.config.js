@@ -4,7 +4,9 @@ import { join, relative } from 'node:path'
 import { defineConfig } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 
-export default defineConfig({
+export default defineConfig(({ command, isPreview }) => ({
+  // Serve a bundled fallback alongside Vite's live modules at the same origin.
+  publicDir: command === 'serve' && !isPreview ? '.folio-offline' : 'public',
   plugins: [
     viteStaticCopy({
       targets: ['cmaps', 'standard_fonts', 'wasm', 'iccs'].map(dir => ({
@@ -29,6 +31,7 @@ export default defineConfig({
         for (const file of files) hash.update(readFileSync(file))
         const cache = 'folio-static-' + hash.digest('hex')
         writeFileSync(join(dir, 'sw.js'), [
+          'const LIVE_DEV = ' + (dir === '.folio-offline'),
           'const CACHE = ' + JSON.stringify(cache),
           'const ASSETS = ' + JSON.stringify(assets),
           readFileSync('sw.js', 'utf8'),
@@ -36,4 +39,4 @@ export default defineConfig({
       },
     },
   ],
-})
+}))

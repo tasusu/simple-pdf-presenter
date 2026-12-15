@@ -141,9 +141,25 @@ function message(text) {
   messageTimer = setTimeout(() => alert.hidden = true, 4000)
 }
 
-const install = $('#install')
-if (window.isSecureContext && typeof navigator.install === 'function' &&
-    window.top === window && !matchMedia('(display-mode: standalone)').matches) {
+async function prepareOffline() {
+  if (!('serviceWorker' in navigator)) return
+  const registration = await navigator.serviceWorker.register('/sw.js')
+  // register() resolves before the worker finishes caching the PDF.js files.
+  const worker = registration.installing
+  if (worker && !registration.active) {
+    await new Promise((resolve, reject) => {
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'activated') resolve()
+        if (worker.state === 'redundant') reject(new Error('Offline cache installation failed'))
+      })
+    })
+    if ($('[role=alert]').hidden) message('オフラインで起動できるようになりました。')
+  }
+  await navigator.serviceWorker.ready
+
+  if (typeof navigator.install !== 'function' || window.top !== window ||
+      matchMedia('(display-mode: standalone)').matches) return
+  const install = $('#install')
   install.hidden = false
   install.onclick = async () => {
     install.disabled = true
@@ -157,13 +173,6 @@ if (window.isSecureContext && typeof navigator.install === 'function' &&
     }
   }
   window.addEventListener('appinstalled', () => { install.hidden = true })
-}
-
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js').catch(error => {
-    console.warn('Offline support unavailable', error)
-    message('オフライン用の保存に失敗しました。接続を確認して再読み込みしてください。')
-  })
 }
 
 function inkViewBox(width, height) {
@@ -472,4 +481,7 @@ async function start() {
 }
 
 updateButtons()
-start()
+start().then(prepareOffline).catch(error => {
+  console.warn('Offline support unavailable', error)
+  message('オフライン用の保存に失敗しました。接続を確認して再読み込みしてください。')
+})

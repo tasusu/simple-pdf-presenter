@@ -1,4 +1,4 @@
-// CACHE and ASSETS are supplied by the production build.
+// LIVE_DEV, CACHE and ASSETS are supplied by the production build.
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)))
 })
@@ -18,5 +18,11 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
   const path = url.pathname === '/' ? '/index.html' : url.pathname
   if (!ASSETS.includes(path)) return
-  event.respondWith(caches.match(path, { cacheName: CACHE }).then(hit => hit || fetch(request)))
+  const cached = () => caches.match(path, { cacheName: CACHE, ignoreVary: true })
+  // Keep hot reload when Vite is running. Offline, avoid all Vite client imports.
+  if (LIVE_DEV && request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(cached))
+  } else {
+    event.respondWith(cached().then(hit => hit || fetch(request)))
+  }
 })

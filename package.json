@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "vite build --outDir .folio-offline",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

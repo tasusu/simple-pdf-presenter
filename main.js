@@ -3,11 +3,11 @@ import { readPdf, savePdf } from './pdf-store.js'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { createDrauu } from 'drauu'
-import { createIcons, FileText, FolderOpen, Expand, Shrink, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight,
+import { createIcons, FileText, FolderOpen, MonitorDown, Expand, Shrink, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight,
   MousePointer2, PenLine, Highlighter, LayoutGrid, X, Eraser, Undo2, Trash2 } from 'lucide'
 
 GlobalWorkerOptions.workerSrc = worker
-createIcons({ icons: { FileText, FolderOpen, Expand, Shrink, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight,
+createIcons({ icons: { FileText, FolderOpen, MonitorDown, Expand, Shrink, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight,
   MousePointer2, PenLine, Highlighter, LayoutGrid, X, Eraser, Undo2, Trash2 } })
 
 const $ = selector => document.querySelector(selector)
@@ -139,6 +139,31 @@ function message(text) {
   alert.hidden = false
   clearTimeout(messageTimer)
   messageTimer = setTimeout(() => alert.hidden = true, 4000)
+}
+
+const install = $('#install')
+if (window.isSecureContext && typeof navigator.install === 'function' &&
+    window.top === window && !matchMedia('(display-mode: standalone)').matches) {
+  install.hidden = false
+  install.onclick = async () => {
+    install.disabled = true
+    try {
+      await navigator.install()
+      install.hidden = true
+    } catch (error) {
+      if (error.name !== 'AbortError') message('インストールできませんでした。ブラウザの設定を確認してください。')
+    } finally {
+      install.disabled = false
+    }
+  }
+  window.addEventListener('appinstalled', () => { install.hidden = true })
+}
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(error => {
+    console.warn('Offline support unavailable', error)
+    message('オフライン用の保存に失敗しました。接続を確認して再読み込みしてください。')
+  })
 }
 
 function inkViewBox(width, height) {

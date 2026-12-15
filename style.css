@@ -13,6 +13,7 @@ button {
   background:transparent; color:#e4e4ee; border:none; border-radius:8px; cursor:pointer;
   height:38px; width:38px; padding:0; flex:none; font:inherit; font-weight:550;
 }
+button[hidden] { display:none }
 button:hover { background:#353641 }
 button:disabled { opacity:.32; cursor:default; background:transparent }
 button:focus-visible { outline:2px solid #b3a7ff }

@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Folio — PDF Presenter</title>
+  <meta name="theme-color" content="#191a21">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/folio.svg">
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -12,6 +14,7 @@
     <strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#7563fc" d="M2 10 16 3l14 7-14 7z"/><path fill="#998aff" d="m2 16 4-2 10 5 10-5 4 2-14 7z"/><path fill="#c5baff" d="m2 22 4-2 10 5 10-5 4 2-14 7z"/></svg>Folio</strong>
     <div id="file"><i data-lucide="file-text"></i><span id="name"></span></div>
     <input type="file" id="input" accept=".pdf,application/pdf" hidden>
+    <button id="install" title="Folio をアプリとしてインストール" hidden><i data-lucide="monitor-down"></i><span>インストール</span></button>
     <button id="open" title="PDFを開く"><i data-lucide="folder-open"></i><span>PDFを開く</span></button>
     <button id="full" title="全画面表示 (F)"><i data-lucide="expand"></i><span>全画面表示</span></button>
   </header>

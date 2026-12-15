@@ -33,7 +33,7 @@ def exercise(chromium, mode, profile):
             expect(tab.locator('#install')).to_be_visible(timeout=15000)
             expect(tab.locator('[role=alert]')).to_have_text('オフラインで起動できるようになりました。')
             assert tab.evaluate('!!navigator.serviceWorker.controller')
-            expect(tab.locator('#count')).to_have_text('6')
+            expect(tab.locator('#welcome')).to_be_visible()
             if mode == 'dev':
                 expect(tab.locator('script[src="/@vite/client"]')).to_have_count(1)
         server.stdin.close()
@@ -43,12 +43,24 @@ def exercise(chromium, mode, profile):
         tab = browser.pages[0]
         assert tab.goto(url).from_service_worker
         expect(tab.locator('script[src="/@vite/client"]')).to_have_count(0)
-        expect(tab.locator('#count')).to_have_text('6')
-        tab.set_input_files('#input', ROOT / 'public/Fourier-Series.pdf')
+        expect(tab.locator('#welcome')).to_be_visible()
+        # Generate a local two-page PDF without shipping a demo with the app.
+        source = browser.new_page()
+        source.set_content('<p style="break-after:page">One</p><p>Two</p>')
+        data = source.pdf()
+        source.close()
+        tab.locator('#drop').evaluate('''(el, bytes) => {
+            const dataTransfer = new DataTransfer()
+            dataTransfer.items.add(new File([new Uint8Array(bytes)], 'slides.pdf', {type:'application/pdf'}))
+            el.dispatchEvent(new DragEvent('drop', {dataTransfer, bubbles:true, cancelable:true}))
+        }''', list(data))
+        expect(tab.locator('#count')).to_have_text('2')
+        expect(tab.locator('#welcome')).to_be_hidden()
         tab.wait_for_function("location.hash.includes('file=')")
         tab.keyboard.press('ArrowRight')
         tab.wait_for_function("location.hash.endsWith('page=2')")
         tab.reload()
+        expect(tab.locator('#welcome')).to_be_hidden()
         expect(tab.locator('#page')).to_have_text('2')
     print(mode, 'offline restart passed')
 

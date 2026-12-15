@@ -244,15 +244,14 @@ async function openPdf(file, savedKey, page = 1) {
   const id = ++loadId
   const base = new URL('/pdfjs/', location.href).href
   try {
-    const source = file ? { data: await file.arrayBuffer() } : { url: '/Fourier-Series.pdf' }
     const doc = await getDocument({
-      ...source, cMapUrl: base + 'cmaps/', cMapPacked: true,
+      data: await file.arrayBuffer(), cMapUrl: base + 'cmaps/', cMapPacked: true,
       standardFontDataUrl: base + 'standard_fonts/', wasmUrl: base + 'wasm/',
       iccUrl: base + 'iccs/', isEvalSupported: false,
     }).promise
     if (id !== loadId) return doc.loadingTask.destroy()
     let key = savedKey
-    if (file && !key) {
+    if (!key) {
       try {
         key = await savePdf(file)
       } catch (error) {
@@ -262,7 +261,7 @@ async function openPdf(file, savedKey, page = 1) {
     }
     $('[role=alert]').hidden = true
     fileKey = key
-    if (file && !key) {
+    if (!key) {
       window.history.replaceState(null, '', location.pathname + location.search)
       message('PDFを保存できなかったため、再読み込み後は開き直してください')
     }
@@ -277,7 +276,8 @@ async function openPdf(file, savedKey, page = 1) {
       : { back: [], forward: [] }
     pendingTrail = null
     histories.clear()
-    $('#name').textContent = file?.name ?? 'Fourier-Series.pdf'
+    $('#name').textContent = file.name
+    document.body.classList.remove('welcome')
     await render()
     previous?.loadingTask.destroy()
   } catch (error) {
@@ -286,13 +286,17 @@ async function openPdf(file, savedKey, page = 1) {
       ? 'パスワード付き PDF には対応していません' : 'PDFを開けませんでした')
   }
 }
-$('#open').onclick = () => $('#input').click()
+$('#drop').onclick = $('#open').onclick = () => $('#input').click()
 $('#input').onchange = ({ target }) => {
   if (target.files[0]) openPdf(target.files[0])
   target.value = ''
 }
+const drop = $('#drop')
+drop.ondragenter = () => drop.classList.add('dragging')
+drop.ondragleave = () => drop.classList.remove('dragging')
 window.ondragover = event => event.preventDefault()
 window.ondrop = event => {
+  drop.classList.remove('dragging')
   event.preventDefault()
   if (event.dataTransfer.files[0]) openPdf(event.dataTransfer.files[0])
 }
@@ -428,6 +432,7 @@ function reveal() {
 document.onfullscreenchange = reveal
 document.onpointermove = document.onpointerdown = reveal
 document.onkeydown = event => {
+  if (!pdf) return
   const key = event.key.toLowerCase()
   if (event.altKey) {
     if (!event.ctrlKey && !event.metaKey && !event.shiftKey &&
@@ -462,10 +467,9 @@ document.onkeydown = event => {
 async function start() {
   const params = new URLSearchParams(location.hash.slice(1))
   const name = params.get('file')
-  if (!name) return openPdf()
+  if (!name) return
 
   const key = params.get('id')
-  $('#name').textContent = name
   let file
   try {
     if (key) file = await readPdf(key)

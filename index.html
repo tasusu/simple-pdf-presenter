@@ -9,7 +9,7 @@
   <link rel="icon" href="/folio.svg">
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="welcome">
   <header>
     <strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#7563fc" d="M2 10 16 3l14 7-14 7z"/><path fill="#998aff" d="m2 16 4-2 10 5 10-5 4 2-14 7z"/><path fill="#c5baff" d="m2 22 4-2 10 5 10-5 4 2-14 7z"/></svg>Folio</strong>
     <div id="file"><i data-lucide="file-text"></i><span id="name"></span></div>
@@ -18,7 +18,33 @@
     <button id="open" title="PDFを開く"><i data-lucide="folder-open"></i><span>PDFを開く</span></button>
     <button id="full" title="全画面表示 (F)"><i data-lucide="expand"></i><span>全画面表示</span></button>
   </header>
-  <main><div id="sheet"><canvas></canvas><svg id="ink"></svg><div id="links"></div></div></main>
+  <main>
+    <section id="welcome" aria-label="PDFを開く">
+      <button id="drop" title="PDFファイルを選択">
+        <svg width="92" height="76" viewBox="0 0 92 76" aria-hidden="true">
+          <rect x="14" y="17" width="41" height="52" rx="6" fill="#403784" transform="rotate(-16 34 43)"/>
+          <rect x="36" y="17" width="41" height="52" rx="6" fill="#6855d8" transform="rotate(16 56 43)"/>
+          <path fill="#dedaff" d="M29 5h23l16 16v36q0 6-6 6H29q-6 0-6-6V11q0-6 6-6"/>
+          <path fill="#a79aff" d="M52 5v11q0 5 5 5h11"/>
+          <path d="M45.5 49V28m-9 9 9-9 9 9" fill="none" stroke="#5945cf" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>PDFをドラッグ＆ドロップ</span>
+        <span class="choose"><i data-lucide="folder-open"></i>ファイルを選択</span>
+      </button>
+      <h2>操作方法</h2>
+      <ul>
+        <li><i data-lucide="chevron-right"></i>前後のページへ<span><kbd>←</kbd> <kbd>→</kbd></span></li>
+        <li><i data-lucide="pen-line"></i>ペン<kbd>P</kbd></li>
+        <li><i data-lucide="expand"></i>全画面表示<kbd>F</kbd></li>
+        <li><i data-lucide="highlighter"></i>蛍光ペン<kbd>H</kbd></li>
+        <li><i data-lucide="layout-grid"></i>スライド一覧<kbd>G</kbd></li>
+        <li><i data-lucide="eraser"></i>消しゴム<kbd>E</kbd></li>
+        <li><i data-lucide="mouse-pointer-2"></i>ポインターでリンクを開く<kbd>V</kbd></li>
+        <li><i data-lucide="undo-2"></i>元に戻す<span><kbd>Ctrl</kbd> + <kbd>Z</kbd></span></li>
+      </ul>
+    </section>
+    <div id="sheet"><canvas></canvas><svg id="ink"></svg><div id="links"></div></div>
+  </main>
   <footer>
     <nav aria-label="プレゼンテーション操作">
       <button id="overview" title="スライド一覧 (G)" aria-haspopup="dialog"><i data-lucide="layout-grid"></i></button>

@@ -99,3 +99,39 @@ h2 { margin:0; font-size:17px }
   #colors { grid-column:span 4 }
   #grid { grid-template-columns:repeat(2,1fr); gap:10px; padding:8px 10px 16px }
 }
+
+body:not(.welcome) #welcome, .welcome :is(#file,#open,#full,#sheet,footer) { display:none }
+.welcome strong { margin-right:auto }
+.welcome main { margin:0; overflow:auto; padding:28px 18px }
+#welcome { width:min(100%,720px); margin:auto }
+#drop {
+  flex-direction:column; gap:20px; width:100%; height:clamp(236px,35vh,330px);
+  border:2px dashed #766cc2; border-radius:18px; color:#faf9ff;
+  background:radial-gradient(ellipse at 50% 30%,#282346,#1a1928 75%);
+  font-size:clamp(17px,3vw,23px); font-weight:650;
+}
+#drop > * { pointer-events:none }
+#drop:hover,#drop.dragging { border-color:#b4aaff; background:#262241 }
+.choose {
+  display:flex; align-items:center; gap:9px; padding:11px 21px;
+  font-size:14px; background:#6956df; border-radius:9px; border:1px solid #8d7df9;
+}
+#welcome h2 { margin:32px 0 10px }
+#welcome ul {
+  display:grid; grid-template-columns:1fr 1fr; column-gap:48px;
+  padding:0; margin:0; color:#d3d3e1;
+}
+#welcome li { display:flex; align-items:center; gap:12px; height:47px; border-bottom:1px solid #272832 }
+#welcome li .lucide { color:#aa9fff; width:17px }
+#welcome li > :last-child { margin-left:auto }
+kbd {
+  display:inline-block; min-width:27px; text-align:center; padding:2px 6px;
+  background:#22232d; border:1px solid #3d3f4d; border-radius:6px;
+  color:#e4e4ee; font:500 13px/20px system-ui,sans-serif;
+}
+.welcome [role=alert] { top:auto; bottom:16px; width:max-content; max-width:95vw }
+@media(max-width:660px) {
+  #welcome ul { grid-template-columns:1fr }
+  #welcome li { height:42px }
+  #welcome h2 { margin-top:22px }
+}

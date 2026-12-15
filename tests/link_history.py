@@ -20,8 +20,13 @@ class StaticFiles(SimpleHTTPRequestHandler):
 
 def exercise(tab, url, fixture):
     tab.goto(url)
-    expect(tab.locator('#count')).to_have_text('6')
-    tab.set_input_files('#input', fixture)
+    expect(tab.locator('#welcome')).to_be_visible()
+    expect(tab.locator('footer')).to_be_hidden()
+    with tab.expect_file_chooser() as chooser:
+        tab.locator('#drop').click()
+    chooser.value.set_files(fixture)
+    expect(tab.locator('#welcome')).to_be_hidden()
+    expect(tab.locator('footer')).to_be_visible()
     expect(tab.locator('#count')).to_have_text('20')
     back, forward = tab.locator('#back'), tab.locator('#forward')
     jump = tab.locator('#links button:not([data-action])')
@@ -98,8 +103,9 @@ def exercise(tab, url, fixture):
     expect(forward).to_be_in_viewport()
     back.click()
     at(4)
-    tab.set_input_files('#input', ROOT / 'public/Fourier-Series.pdf')
-    expect(tab.locator('#count')).to_have_text('6')
+    tab.set_input_files('#input', {'name': 'second.pdf', 'mimeType': 'application/pdf',
+                                   'buffer': fixture.read_bytes()})
+    expect(tab.locator('#name')).to_have_text('second.pdf')
     at(1)
     expect(back).to_be_disabled()
     expect(forward).to_be_disabled()

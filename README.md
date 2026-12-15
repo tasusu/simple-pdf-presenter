@@ -1,75 +1,79 @@
-# Folio
+# Simple PDF Presenter
 
-Beamer などで作成した PDF をブラウザで投影するプレゼンターです。描画に PDF.js、手書きに Drauu を使用します。
+Present PDF slides in your browser, follow links to appendix slides, and draw on each page. Simple PDF Presenter uses [PDF.js](https://mozilla.github.io/pdf.js/) to render PDFs and [Drauu](https://github.com/made-in-common/drauu) for annotations. It works with Beamer presentations and other PDFs.
 
-## 起動
+## Open a PDF
 
-Node.js 24 で動作確認済みです。
+Drop a PDF into the dashed box or click **Choose file**. To switch presentations, click **Open PDF** or drop another file onto the window. The browser processes files locally. Password-protected PDFs are unsupported.
+
+Press **F** to present in full screen. Move the pointer to reveal the toolbar.
+
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| ← / → | Previous or next page |
+| Alt + ← / Alt + → | Go back or forward in link history |
+| F | Toggle full screen |
+| G | Toggle the slide overview. Click a thumbnail to jump to a slide or press Esc to close it. |
+| V | Switch to the pointer to follow PDF links |
+| P | Draw with the pen |
+| H | Highlight text. The highlighter defaults to yellow and uses eight times the pen width at 40% opacity. |
+| E | Erase entire strokes |
+| Ctrl + Z or ⌘ + Z | Undo the last annotation change on this page |
+
+### Follow links and return from the appendix
+
+Links work only in pointer mode. Click or tap an internal link to jump to a slide. External HTTP and HTTPS links open in a new tab. You can draw, highlight, or erase over a link without opening it.
+
+If a link takes you from page 2 to page 20, press **Alt + ←** to return to page 2 and **Alt + →** to revisit page 20. The toolbar arrows and PDF buttons with `GoBack` and `GoForward` actions use the same history.
+
+Page turns and thumbnail jumps do not add history entries. If you move from page 20 to page 19 with **←**, going back still returns you to page 2. Going forward then takes you to page 19. Following a new link after going back clears the forward history. Reloading the same tab preserves link history. Opening another PDF resets it.
+
+### Annotate slides
+
+Annotations stay on their pages as you present and appear in the slide overview. **Reloading or switching files clears annotations.** The original PDF stays unchanged.
+
+Touch the screen with the eraser end of a Surface Pen to erase strokes temporarily. Lift it to restore the previous tool, color, width, and opacity. This requires a browser that recognizes the eraser end.
+
+### Restore a presentation
+
+Reload the page with **F5** to return to the same slide. The URL fragment contains the filename, file ID, and page number. The browser stores up to five recent PDFs in IndexedDB for the same origin, including the port. Sharing the URL does not transfer the PDF to another device. Clearing site data removes saved PDFs.
+
+## Run locally
+
+Tested with Node.js 24.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-本番用には `npm run build` で生成した `dist/` を Web サーバーのルートに配置します。`npm run preview` でビルド結果を確認できます。
+Open the URL printed by Vite, usually `http://localhost:5173/`. Restart the development server to include recent changes in the offline build.
 
-## アプリとしてインストール
+For production, run `npm run build` and serve the contents of `dist/` at the root of an HTTPS site. Run `npm run preview` to preview the build locally, usually at `http://localhost:4173/`.
 
-1. Web Install API（`navigator.install()`）が有効な Chrome または Edge で、HTTPS の公開先、`npm run dev` の `http://localhost:5173/`、または `npm run preview` の `http://localhost:4173/` を開きます。
-2. ヘッダーの「インストール」を押し、ブラウザの確認画面で許可します。
-3. 端末のアプリ一覧から Folio を起動すると、独立したウィンドウで開きます。
+## Install and use offline
 
-初回アクセス時にアプリ本体、PDF.js の日本語文字マップなどを保存します。保存が完了すると、オフラインでも起動して「PDFを開く」から端末の PDF を表示できます。「インストール」は保存完了後に表示されます。サイトデータを消去した場合は再度オンラインで開いてください。
+1. Open the HTTPS site or localhost in Chrome or Edge with the Web Install API (`navigator.install()`) enabled.
+2. Wait for **Ready for offline use.** The browser saves the app and PDF.js resources, including character maps for Japanese PDFs.
+3. Click **Install** in the header and confirm the browser prompt.
+4. Launch **Simple PDF Presenter** from your device’s app list. You can now stop the local server and open PDFs offline.
 
-**以前のバージョンをインストール済みの場合** は、更新したコードでインストール時と同じホスト名・ポートのサーバーを起動してください。Folio を開き直し、初回の「オフラインで起動できるようになりました。」を確認してからサーバーを停止します。以前のキャッシュが残る場合は、Folio の全ウィンドウとタブを閉じてもう一度開いてください。
+The Install button appears after offline setup finishes. It stays hidden in the standalone window and in browsers without the API. If you clear site data, reconnect and open the site again to restore offline access.
 
-`npm run dev` は起動時にオフライン用のビルドを作成します。開発中の変更をオフライン版にも反映するには、開発サーバーを再起動してください。
+To update an existing local installation, start the updated server on the original host and port. Open the app and allow the new files to download. If the old version persists, close all app windows and tabs, then reopen the app.
 
-API が利用できない場合やアプリの独立ウィンドウでは、インストールボタンを表示しません。
+## Regression tests
 
-## 操作
-
-URL にファイル指定がない場合は、起動画面に操作方法が表示されます。点線の枠に PDF をドロップするか、枠をクリックしてファイルを選択してください。表示中の PDF は「PDFを開く」かドラッグ＆ドロップで変更できます。
-
-PDF を開くと URL の `#` 以降にファイル名・識別子・ページ番号が入り、F5 で同じページを復元できます。PDF は同じブラウザの同じサイト（ポート番号を含む）の IndexedDB に直近 5 件まで保存されます。URL を別の端末に送っても PDF 本体は共有されません。サイトデータを消去すると保存した PDF も削除されます。
-
-PDF 内のリンクはポインターモード（V）でのみ有効です。クリックまたはタップすると、文書内のリンクは該当ページへ移動し、外部の HTTP・HTTPS リンクは新しいタブで開きます。ペン・蛍光ペン・消しゴムではリンク上でもそのまま描画・消去できます。
-
-| キー | 操作 |
-| --- | --- |
-| ← / → | 前 / 次のページ |
-| Alt + ← / Alt + → | リンク履歴を戻る / 進む |
-| F | 全画面表示の切り替え |
-| G | スライド一覧の開閉。サムネイルをクリックして移動、Esc で閉じる |
-| P / H | ペン / 蛍光ペン（太さ 8 倍、不透明度 40%、初期色は黄） |
-| E / V | 線単位の消しゴム / ポインター |
-| Ctrl または ⌘ + Z | 現在のページの操作を元に戻す |
-
-### 補足スライドから戻る
-
-たとえば 2 ページからリンクで 20 ページに移動した場合、Alt + ← で 2 ページに戻り、Alt + → で 20 ページに進みます。ツールバーの「リンク履歴を戻る」「リンク履歴を進む」と PDF 内の `GoBack`・`GoForward` も同じ履歴を使います。PDF 内のボタンはポインターモードで操作してください。
-
-通常のページ送りや一覧での移動は履歴に追加されません。20 ページから ← で 19 ページに移動してから戻ると、2 ページに戻り、「進む」で 19 ページを再表示します。戻った後に別のリンクでジャンプすると、進む履歴は消えます。同じタブでの F5 ではリンク履歴も復元します。別の PDF を開くと履歴はリセットされます。
-
-### ペンと全画面表示
-
-Surface ペンの後端でタッチすると、触れている間だけ線単位の消しゴムに切り替わります。離すと元のペンまたは蛍光ペンの色・太さ・不透明度に戻ります。ブラウザが後端をペンの消しゴム入力として通知する環境で利用できます。
-
-全画面ではポインターを動かすと操作バーが再表示されます。PDF はブラウザ内で処理します。書き込みはページごとに保持されますが、ファイルの切り替えや再読み込みで消えます。元の PDF は変更しません。パスワード付き PDF は対象外です。
-
-## リンク履歴の回帰テスト
-
-Python 3、Python 版 Playwright、Chromium、Beamer を含む TeX Live（`pdflatex`）が必要です。Chromium は PATH 上の `chromium` または Playwright でインストールしたものを使用します。
+Use Python 3, Playwright, and Chromium. The tests use Chromium on your PATH if available, or the browser installed by Playwright. The link history test also requires TeX Live with Beamer and `pdflatex`.
 
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
 npm run build
 python tests/link_history.py
+python tests/offline.py
 ```
 
-テストは `tests/appendix.tex` を一時ディレクトリで PDF に変換し、ローカルサーバーでビルド結果を検証します。
-
-## オフライン起動の回帰テスト
-
-Python 版 Playwright と Chromium を用意して `python tests/offline.py` を実行します。開発版と本番プレビューのそれぞれで、サーバーを停止し、同じ一時プロファイルでブラウザを再起動して PDF の表示を確認します。
+The link history test compiles `tests/appendix.tex` in a temporary directory and checks navigation in the production build. The offline test stops the development and preview servers in turn, restarts Chromium with the same temporary profile, and verifies that PDFs still open.

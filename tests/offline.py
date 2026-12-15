@@ -31,7 +31,7 @@ def exercise(chromium, mode, profile):
             tab.add_init_script("Object.defineProperty(navigator, 'install', {value: async () => {}})")
             tab.goto(url)
             expect(tab.locator('#install')).to_be_visible(timeout=15000)
-            expect(tab.locator('[role=alert]')).to_have_text('オフラインで起動できるようになりました。')
+            expect(tab.locator('[role=alert]')).to_have_text('Ready for offline use.')
             assert tab.evaluate('!!navigator.serviceWorker.controller')
             expect(tab.locator('#welcome')).to_be_visible()
             if mode == 'dev':

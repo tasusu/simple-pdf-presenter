@@ -153,7 +153,7 @@ async function prepareOffline() {
         if (worker.state === 'redundant') reject(new Error('Offline cache installation failed'))
       })
     })
-    if ($('[role=alert]').hidden) message('オフラインで起動できるようになりました。')
+    if ($('[role=alert]').hidden) message('Ready for offline use.')
   }
   await navigator.serviceWorker.ready
 
@@ -167,7 +167,7 @@ async function prepareOffline() {
       await navigator.install()
       install.hidden = true
     } catch (error) {
-      if (error.name !== 'AbortError') message('インストールできませんでした。ブラウザの設定を確認してください。')
+      if (error.name !== 'AbortError') message('Installation failed. Check your browser settings and try again.')
     } finally {
       install.disabled = false
     }
@@ -199,7 +199,7 @@ async function render() {
     canvas.height = Math.ceil(viewport.height)
     renderTask = page.render({ canvas, viewport })
     const annotations = pageLinks(pdf, page, viewport, followLink,
-      () => message('リンク先のページが見つかりません')
+      () => message('Could not find the linked page.')
     ).catch(error => {
       console.warn('Could not load PDF links', error)
       return document.createDocumentFragment()
@@ -229,7 +229,7 @@ async function render() {
     console.error(error)
     pendingTrail = null
     target = current || 1
-    message('ページを描画できませんでした')
+    message('Could not display this page.')
   } finally {
     if (id === renderId) {
       links.inert = false
@@ -263,7 +263,7 @@ async function openPdf(file, savedKey, page = 1) {
     fileKey = key
     if (!key) {
       window.history.replaceState(null, '', location.pathname + location.search)
-      message('PDFを保存できなかったため、再読み込み後は開き直してください')
+      message('Could not save the PDF locally. If you reload, open the file again.')
     }
     slides.close()
     const previous = pdf
@@ -283,7 +283,7 @@ async function openPdf(file, savedKey, page = 1) {
   } catch (error) {
     console.error(error)
     if (id === loadId) message(error.name === 'PasswordException'
-      ? 'パスワード付き PDF には対応していません' : 'PDFを開けませんでした')
+      ? 'Password-protected PDFs are not supported.' : 'Could not open the PDF.')
   }
 }
 $('#drop').onclick = $('#open').onclick = () => $('#input').click()
@@ -383,7 +383,7 @@ $('#overview').onclick = () => {
       }
     } catch (error) {
       if (button.isConnected && error.name !== 'RenderingCancelledException')
-        button.prepend('プレビューなし')
+        button.prepend('Preview unavailable')
     }
   }
 
@@ -396,7 +396,7 @@ $('#overview').onclick = () => {
   for (let n = 1; n <= doc.numPages; n++) {
     const button = document.createElement('button')
     button.value = n
-    button.setAttribute('aria-label', n + ' ページ')
+    button.setAttribute('aria-label', 'Page ' + n)
     if (n === target) button.setAttribute('aria-current', 'page')
     const label = document.createElement('span')
     label.textContent = n
@@ -418,7 +418,7 @@ async function fullscreen() {
     if (document.fullscreenElement) await document.exitFullscreen()
     else await document.documentElement.requestFullscreen()
   } catch {
-    message('このブラウザでは全画面表示を利用できません')
+    message('Full screen is unavailable in this browser.')
   }
 }
 $('#full').onclick = $('#exit').onclick = fullscreen
@@ -480,12 +480,12 @@ async function start() {
   if (file?.name === name) return openPdf(file, key, Number(params.get('page')))
 
   const alert = $('[role=alert]')
-  alert.textContent = 'このブラウザにPDFがありません。「PDFを開く」から選択してください。'
+  alert.textContent = 'This PDF is unavailable in this browser. Select the file again.'
   alert.hidden = false
 }
 
 updateButtons()
 start().then(prepareOffline).catch(error => {
   console.warn('Offline support unavailable', error)
-  message('オフライン用の保存に失敗しました。接続を確認して再読み込みしてください。')
+  message('Could not save the app for offline use. Check your connection and reload.')
 })

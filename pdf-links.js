@@ -30,11 +30,11 @@ export async function pageLinks(doc, page, viewport, navigate, onError) {
     } else if (item.action === 'GoBack' || item.action === 'GoForward') {
       link = document.createElement('button')
       link.dataset.action = item.action
-      link.title = item.action === 'GoBack' ? 'リンク履歴を戻る' : 'リンク履歴を進む'
+      link.title = item.action === 'GoBack' ? 'Back in link history' : 'Forward in link history'
       link.onclick = () => navigate(null, item.action)
     } else if (item.dest || ['FirstPage', 'LastPage', 'NextPage', 'PrevPage'].includes(item.action)) {
       link = document.createElement('button')
-      link.title = 'リンク先のスライドに移動'
+      link.title = 'Go to linked slide'
       link.onclick = async () => {
         try {
           const number = await destinationPage(doc, page.pageNumber, item)

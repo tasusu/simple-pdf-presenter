@@ -6,7 +6,7 @@ body {
 }
 header,strong,#file,button,footer,nav,#colors,main,output { display:flex; align-items:center; justify-content:center }
 header { padding:0 26px; height:68px; gap:12px; background:#191a21; border-bottom:1px solid #2c2d37 }
-strong { font-size:23px; letter-spacing:-1px; gap:9px }
+strong { font-size:21px; white-space:nowrap; letter-spacing:-.6px; gap:9px }
 #file { min-width:0; margin-right:auto; margin-left:9px; border-left:1px solid #41424b; padding-left:21px; gap:8px; color:#bbbdca }
 #name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 button {
@@ -53,6 +53,8 @@ nav button[aria-pressed=true] { color:#c0b6ff; background:#42396b }
 [role=alert] { position:absolute; left:50%; top:13%; transform:translateX(-50%); padding:14px 22px }
 @media(max-width:800px), (max-height:500px) {
   header { height:50px; padding:0 12px; gap:6px }
+  strong { font-size:clamp(16px,4vw,19px); gap:6px }
+  strong svg { width:26px }
   header button { width:36px; padding:0; height:34px }
   header button span { display:none }
   #file { padding-left:10px; font-size:12px }
@@ -91,7 +93,13 @@ h2 { margin:0; font-size:17px }
   background:#151620df; color:white; border-radius:5px; font-size:12px;
 }
 #grid [aria-current] span { background:#6353d6 }
+@media(max-width:360px) {
+  body:not(.welcome) strong svg { display:none }
+  body:not(.welcome) strong { font-size:14px }
+}
 @media(max-width:560px) {
+  body:not(.welcome) #file { display:none }
+  strong { margin-right:auto }
   nav { display:grid; grid-template-columns:repeat(8,1fr); justify-items:center }
   nav hr { display:none }
   nav button,#colors button { width:min(10.8vw,38px) }

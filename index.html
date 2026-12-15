@@ -1,26 +1,26 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Folio — PDF Presenter</title>
+  <title>Simple PDF Presenter</title>
   <meta name="theme-color" content="#191a21">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/folio.svg">
+  <link rel="icon" href="/app.svg">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body class="welcome">
   <header>
-    <strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#7563fc" d="M2 10 16 3l14 7-14 7z"/><path fill="#998aff" d="m2 16 4-2 10 5 10-5 4 2-14 7z"/><path fill="#c5baff" d="m2 22 4-2 10 5 10-5 4 2-14 7z"/></svg>Folio</strong>
+    <strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#7563fc" d="M2 10 16 3l14 7-14 7z"/><path fill="#998aff" d="m2 16 4-2 10 5 10-5 4 2-14 7z"/><path fill="#c5baff" d="m2 22 4-2 10 5 10-5 4 2-14 7z"/></svg>Simple PDF Presenter</strong>
     <div id="file"><i data-lucide="file-text"></i><span id="name"></span></div>
     <input type="file" id="input" accept=".pdf,application/pdf" hidden>
-    <button id="install" title="Folio をアプリとしてインストール" hidden><i data-lucide="monitor-down"></i><span>インストール</span></button>
-    <button id="open" title="PDFを開く"><i data-lucide="folder-open"></i><span>PDFを開く</span></button>
-    <button id="full" title="全画面表示 (F)"><i data-lucide="expand"></i><span>全画面表示</span></button>
+    <button id="install" title="Install Simple PDF Presenter" hidden><i data-lucide="monitor-down"></i><span>Install</span></button>
+    <button id="open" title="Open PDF"><i data-lucide="folder-open"></i><span>Open PDF</span></button>
+    <button id="full" title="Full screen (F)"><i data-lucide="expand"></i><span>Full screen</span></button>
   </header>
   <main>
-    <section id="welcome" aria-label="PDFを開く">
-      <button id="drop" title="PDFファイルを選択">
+    <section id="welcome" aria-label="Open PDF">
+      <button id="drop" title="Choose a PDF file">
         <svg width="92" height="76" viewBox="0 0 92 76" aria-hidden="true">
           <rect x="14" y="17" width="41" height="52" rx="6" fill="#403784" transform="rotate(-16 34 43)"/>
           <rect x="36" y="17" width="41" height="52" rx="6" fill="#6855d8" transform="rotate(16 56 43)"/>
@@ -28,57 +28,57 @@
           <path fill="#a79aff" d="M52 5v11q0 5 5 5h11"/>
           <path d="M45.5 49V28m-9 9 9-9 9 9" fill="none" stroke="#5945cf" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <span>PDFをドラッグ＆ドロップ</span>
-        <span class="choose"><i data-lucide="folder-open"></i>ファイルを選択</span>
+        <span>Drag and drop a PDF here</span>
+        <span class="choose"><i data-lucide="folder-open"></i>Choose file</span>
       </button>
-      <h2>操作方法</h2>
+      <h2>Keyboard shortcuts</h2>
       <ul>
-        <li><i data-lucide="chevron-right"></i>前後のページへ<span><kbd>←</kbd> <kbd>→</kbd></span></li>
-        <li><i data-lucide="pen-line"></i>ペン<kbd>P</kbd></li>
-        <li><i data-lucide="expand"></i>全画面表示<kbd>F</kbd></li>
-        <li><i data-lucide="highlighter"></i>蛍光ペン<kbd>H</kbd></li>
-        <li><i data-lucide="layout-grid"></i>スライド一覧<kbd>G</kbd></li>
-        <li><i data-lucide="eraser"></i>消しゴム<kbd>E</kbd></li>
-        <li><i data-lucide="mouse-pointer-2"></i>ポインターでリンクを開く<kbd>V</kbd></li>
-        <li><i data-lucide="undo-2"></i>元に戻す<span><kbd>Ctrl</kbd> + <kbd>Z</kbd></span></li>
+        <li><i data-lucide="chevron-right"></i>Previous / next page<span><kbd>←</kbd> <kbd>→</kbd></span></li>
+        <li><i data-lucide="pen-line"></i>Pen<kbd>P</kbd></li>
+        <li><i data-lucide="expand"></i>Full screen<kbd>F</kbd></li>
+        <li><i data-lucide="highlighter"></i>Highlighter<kbd>H</kbd></li>
+        <li><i data-lucide="layout-grid"></i>Slide overview<kbd>G</kbd></li>
+        <li><i data-lucide="eraser"></i>Eraser<kbd>E</kbd></li>
+        <li><i data-lucide="mouse-pointer-2"></i>Pointer (follow links)<kbd>V</kbd></li>
+        <li><i data-lucide="undo-2"></i>Undo<span><kbd>Ctrl</kbd> + <kbd>Z</kbd></span></li>
       </ul>
     </section>
     <div id="sheet"><canvas></canvas><svg id="ink"></svg><div id="links"></div></div>
   </main>
   <footer>
-    <nav aria-label="プレゼンテーション操作">
-      <button id="overview" title="スライド一覧 (G)" aria-haspopup="dialog"><i data-lucide="layout-grid"></i></button>
-      <button id="prev" title="前のページ (←)"><i data-lucide="chevron-left"></i></button>
+    <nav aria-label="Presentation controls">
+      <button id="overview" title="Slide overview (G)" aria-haspopup="dialog"><i data-lucide="layout-grid"></i></button>
+      <button id="prev" title="Previous page (←)"><i data-lucide="chevron-left"></i></button>
       <output><b id="page">–</b> / <span id="count">–</span></output>
-      <button id="next" title="次のページ (→)"><i data-lucide="chevron-right"></i></button>
+      <button id="next" title="Next page (→)"><i data-lucide="chevron-right"></i></button>
       <hr>
-      <button id="back" title="リンク履歴を戻る (Alt+←)" disabled><i data-lucide="arrow-left"></i></button>
-      <button id="forward" title="リンク履歴を進む (Alt+→)" disabled><i data-lucide="arrow-right"></i></button>
+      <button id="back" title="Back in link history (Alt+←)" disabled><i data-lucide="arrow-left"></i></button>
+      <button id="forward" title="Forward in link history (Alt+→)" disabled><i data-lucide="arrow-right"></i></button>
       <hr>
-      <button data-mode="cursor" title="ポインター (V)"><i data-lucide="mouse-pointer-2"></i></button>
-      <button data-mode="draw" title="ペン (P)"><i data-lucide="pen-line"></i></button>
-      <button data-mode="highlight" title="蛍光ペン (H)"><i data-lucide="highlighter"></i></button>
-      <button data-mode="eraseLine" title="消しゴム (E)"><i data-lucide="eraser"></i></button>
+      <button data-mode="cursor" title="Pointer (V)"><i data-lucide="mouse-pointer-2"></i></button>
+      <button data-mode="draw" title="Pen (P)"><i data-lucide="pen-line"></i></button>
+      <button data-mode="highlight" title="Highlighter (H)"><i data-lucide="highlighter"></i></button>
+      <button data-mode="eraseLine" title="Eraser (E)"><i data-lucide="eraser"></i></button>
       <hr>
       <div id="colors">
-        <button title="赤" style="--color:#ff565f"></button>
-        <button title="青" style="--color:#428aff"></button>
-        <button title="緑" style="--color:#2bc790"></button>
-        <button title="黄" style="--color:#ffbd38"></button>
+        <button title="Red" style="--color:#ff565f"></button>
+        <button title="Blue" style="--color:#428aff"></button>
+        <button title="Green" style="--color:#2bc790"></button>
+        <button title="Yellow" style="--color:#ffbd38"></button>
       </div>
       <hr>
-      <button id="undo" title="元に戻す (Ctrl+Z)"><i data-lucide="undo-2"></i></button>
-      <button id="clear" title="このページの書き込みを消去"><i data-lucide="trash-2"></i></button>
+      <button id="undo" title="Undo (Ctrl+Z)"><i data-lucide="undo-2"></i></button>
+      <button id="clear" title="Clear annotations on this page"><i data-lucide="trash-2"></i></button>
     </nav>
   </footer>
   <dialog id="slides" aria-labelledby="slides-title">
     <div class="heading">
-      <h2 id="slides-title">スライド一覧</h2>
-      <button id="close" title="一覧を閉じる (Esc)"><i data-lucide="x"></i></button>
+      <h2 id="slides-title">Slide overview</h2>
+      <button id="close" title="Close slide overview (Esc)"><i data-lucide="x"></i></button>
     </div>
     <div id="grid"></div>
   </dialog>
-  <button id="exit" title="全画面表示を終了 (F)"><i data-lucide="shrink"></i></button>
+  <button id="exit" title="Exit full screen (F)"><i data-lucide="shrink"></i></button>
   <div role="alert" hidden></div>
   <script type="module" src="/main.js"></script>
 </body>

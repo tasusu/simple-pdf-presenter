@@ -6,6 +6,7 @@ import { createDrauu } from 'drauu'
 import { createIcons, FileText, FolderOpen, MonitorDown, Expand, Shrink, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight,
   MousePointer2, PenLine, Highlighter, LayoutGrid, X, Eraser, Undo2, Trash2 } from 'lucide'
 
+const appBase = new URL(import.meta.env.BASE_URL, location.href)
 GlobalWorkerOptions.workerSrc = worker
 createIcons({ icons: { FileText, FolderOpen, MonitorDown, Expand, Shrink, ChevronLeft, ChevronRight, ArrowLeft, ArrowRight,
   MousePointer2, PenLine, Highlighter, LayoutGrid, X, Eraser, Undo2, Trash2 } })
@@ -143,7 +144,7 @@ function message(text) {
 
 async function prepareOffline() {
   if (!('serviceWorker' in navigator)) return
-  const registration = await navigator.serviceWorker.register('/sw.js')
+  const registration = await navigator.serviceWorker.register(new URL('sw.js', appBase), { scope: appBase.href })
   // register() resolves before the worker finishes caching the PDF.js files.
   const worker = registration.installing
   if (worker && !registration.active) {
@@ -242,7 +243,7 @@ new ResizeObserver(render).observe(stage)
 
 async function openPdf(file, savedKey, page = 1) {
   const id = ++loadId
-  const base = new URL('/pdfjs/', location.href).href
+  const base = new URL('pdfjs/', appBase).href
   try {
     const doc = await getDocument({
       data: await file.arrayBuffer(), cMapUrl: base + 'cmaps/', cMapPacked: true,

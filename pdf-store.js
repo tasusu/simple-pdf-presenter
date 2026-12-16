@@ -1,11 +1,14 @@
 // Keep a bounded local cache. The URL fragment identifies a particular copy,
 // even when two different files have the same name.
+// Keep the original database for existing root installations.
+const path = new URL(import.meta.env.BASE_URL, location.href).pathname
+const database = path === '/' ? 'folio' : 'folio:' + path
 const limit = 5
 const storeName = 'pdfs'
 
 function transaction(mode, run) {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('folio', 1)
+    const request = indexedDB.open(database, 1)
     request.onupgradeneeded = () => request.result.createObjectStore(storeName)
     request.onerror = () => reject(request.error)
     request.onsuccess = () => {

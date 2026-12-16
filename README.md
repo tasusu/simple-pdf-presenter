@@ -38,7 +38,7 @@ Touch the screen with the eraser end of a Surface Pen to erase strokes temporari
 
 ### Restore a presentation
 
-Reload the page with **F5** to return to the same slide. The URL fragment contains the filename, file ID, and page number. The browser stores up to five recent PDFs in IndexedDB for the same origin, including the port. Sharing the URL does not transfer the PDF to another device. Clearing site data removes saved PDFs.
+Reload the page with **F5** to return to the same slide. The URL fragment contains the filename, file ID, and page number. The browser stores up to five recent PDFs in IndexedDB for the same origin (including the port) and deployment path. Sharing the URL does not transfer the PDF to another device. Clearing site data removes saved PDFs.
 
 ## Run locally
 
@@ -53,6 +53,61 @@ Open the URL printed by Vite, usually `http://localhost:5173/`. Restart the deve
 
 For production, run `npm run build` and serve the contents of `dist/` at the root of an HTTPS site. Run `npm run preview` to preview the build locally, usually at `http://localhost:4173/`.
 
+## Deploy under a subdirectory
+
+The default base is `/`. To publish at `https://tasusu.github.io/simple-pdf-presenter/`, use the same base for the build and preview.
+
+```sh
+npm ci
+npm run build -- --base /simple-pdf-presenter/
+npm run preview -- --base /simple-pdf-presenter/
+```
+
+Visit `http://localhost:4173/simple-pdf-presenter/` or the address printed by Vite. For live development, run `npm run dev -- --base /simple-pdf-presenter/`. The development server builds its offline copy with the same base on startup.
+
+Replace `/simple-pdf-presenter/` with any same-origin directory path, such as `/talks/demo/`. Include both slashes. Serve the **contents** of `dist/` at that path, with `index.html`, `sw.js`, and `manifest.webmanifest` directly inside it. Rebuild when the path changes. Use HTTPS or localhost for service workers and installation.
+
+Each path has a separate app ID, service worker scope, static cache, and recent PDF database. A move to a new path creates a separate installation. Existing root installations keep their saved PDFs. Paths on the same origin share browser storage permissions and quota. Use separate origins for mutually untrusted sites.
+
+### Publish a GitHub Pages project site
+
+1. In **Settings → Pages**, select **GitHub Actions** as the source.
+2. Save the workflow below as `.github/workflows/pages.yml` on the default branch. It uses the base path reported by Pages and falls back to `/` for a root site.
+3. In **Actions → Publish Pages → Run workflow**, select the branch containing the release and the workflow. If the `github-pages` environment has branch restrictions, use an allowed branch.
+4. Open the deployment URL. For this repository, the default project URL is `https://tasusu.github.io/simple-pdf-presenter/`. Check that the manifest, worker, and PDF.js files load under that path. After the first offline setup, close the app, disconnect, reopen it, and try a local PDF.
+
+```yaml
+name: Publish Pages
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: npm ci
+      - run: npm run build -- --base "${PAGES_BASE%/}/"
+        env:
+          PAGES_BASE: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v4
+        id: deployment
+```
+
 ## Install and use offline
 
 1. Open the HTTPS site or localhost in Chrome or Edge with the Web Install API (`navigator.install()`) enabled.
@@ -62,18 +117,21 @@ For production, run `npm run build` and serve the contents of `dist/` at the roo
 
 The Install button appears after offline setup finishes. It stays hidden in the standalone window and in browsers without the API. If you clear site data, reconnect and open the site again to restore offline access.
 
-To update an existing local installation, start the updated server on the original host and port. Open the app and allow the new files to download. If the old version persists, close all app windows and tabs, then reopen the app.
+To update an existing local installation, start the updated server on the original host, port, and path. Open the app and allow the new files to download. If the old version persists, close all app windows and tabs, then reopen the app.
 
 ## Regression tests
 
 Use Python 3, Playwright, and Chromium. The tests use Chromium on your PATH if available, or the browser installed by Playwright. The link history test also requires TeX Live with Beamer and `pdflatex`.
 
 ```sh
-python -m pip install playwright
+python -m pip install playwright reportlab
 python -m playwright install chromium
 npm run build
 python tests/link_history.py
 python tests/offline.py
+python -B tests/subpath.py
 ```
 
 The link history test compiles `tests/appendix.tex` in a temporary directory and checks navigation in the production build. The offline test stops the development and preview servers in turn, restarts Chromium with the same temporary profile, and verifies that PDFs still open.
+
+The offline test covers both the root and the project path. It stubs the install API to check button visibility. The subpath test uses ReportLab to generate a PDF with a Japanese CID font. It serves three production builds on one origin, checks Chromium’s manifest and installability diagnostics, verifies cache isolation, then restarts Chromium without the server to check CMap loading and page restoration. These tests do not install an app in the operating system.

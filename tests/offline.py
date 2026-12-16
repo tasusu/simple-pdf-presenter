@@ -9,7 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def exercise(chromium, mode, profile):
+def exercise(chromium, mode, profile, base):
     def launch():
         return chromium.launch_persistent_context(profile, executable_path=shutil.which('chromium'))
 
@@ -17,7 +17,7 @@ def exercise(chromium, mode, profile):
     factory = 'createServer' if mode == 'dev' else 'preview'
     script = f"""
         import {{ {factory} }} from 'vite'
-        const server = await {factory}({{ logLevel: 'error' }})
+        const server = await {factory}({{ logLevel: 'error', base: '{base}' }})
         {'await server.listen()' if mode == 'dev' else ''}
         console.log(server.resolvedUrls.local[0])
         process.stdin.on('end', async () => {{ await server.close(); process.exit() }}).resume()
@@ -25,7 +25,7 @@ def exercise(chromium, mode, profile):
     with subprocess.Popen(['node', '--input-type=module', '-e', script], cwd=ROOT,
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
         url = server.stdout.readline().strip()
-        assert url.startswith('http://localhost:'), url
+        assert url.startswith('http://localhost:') and url.endswith(base), url
         with launch() as browser:
             tab = browser.pages[0]
             tab.add_init_script("Object.defineProperty(navigator, 'install', {value: async () => {}})")
@@ -35,14 +35,14 @@ def exercise(chromium, mode, profile):
             assert tab.evaluate('!!navigator.serviceWorker.controller')
             expect(tab.locator('#welcome')).to_be_visible()
             if mode == 'dev':
-                expect(tab.locator('script[src="/@vite/client"]')).to_have_count(1)
+                expect(tab.locator('script[src$="/@vite/client"]')).to_have_count(1)
         server.stdin.close()
         assert server.wait(timeout=10) == 0
 
     with launch() as browser:
         tab = browser.pages[0]
         assert tab.goto(url).from_service_worker
-        expect(tab.locator('script[src="/@vite/client"]')).to_have_count(0)
+        expect(tab.locator('script[src$="/@vite/client"]')).to_have_count(0)
         expect(tab.locator('#welcome')).to_be_visible()
         # Generate a local two-page PDF without shipping a demo with the app.
         source = browser.new_page()
@@ -62,12 +62,15 @@ def exercise(chromium, mode, profile):
         tab.reload()
         expect(tab.locator('#welcome')).to_be_hidden()
         expect(tab.locator('#page')).to_have_text('2')
-    print(mode, 'offline restart passed')
+    print(mode, base, 'offline restart passed')
 
 
 if __name__ == '__main__':
     with sync_playwright() as pw:
-        for mode, build in [('dev', 'predev'), ('preview', 'build')]:
-            subprocess.run(['npm', 'run', build], cwd=ROOT, check=True)
-            with tempfile.TemporaryDirectory() as profile:
-                exercise(pw.chromium, mode, profile)
+        for base in ('/simple-pdf-presenter/', '/'):
+            for mode in ('dev', 'preview'):
+                if mode == 'preview':
+                    args = [] if base == '/' else ['--', '--base', base]
+                    subprocess.run(['npm', 'run', 'build', *args], cwd=ROOT, check=True)
+                with tempfile.TemporaryDirectory() as profile:
+                    exercise(pw.chromium, mode, profile, base)

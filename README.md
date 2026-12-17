@@ -58,11 +58,11 @@ Sharing the URL does not transfer the PDF or its annotations to another device. 
 ## Install and use offline
 
 1. Open the HTTPS site or localhost in Chrome or Edge with the Web Install API (`navigator.install()`) enabled.
-2. Wait for **Ready for offline use.** The browser saves the app and PDF.js resources, including character maps for Japanese PDFs.
-3. Click **Install** in the header and confirm the browser prompt.
+2. Wait for **Install** to appear in the header. It appears after the browser saves the app and PDF.js resources, including character maps for Japanese PDFs.
+3. Click **Install** and confirm the browser prompt.
 4. Launch **Simple PDF Presenter** from your device’s app list. You can now stop the local server and open PDFs offline.
 
-The Install button appears after offline setup finishes. It stays hidden in the standalone window and in browsers without the API. If you clear site data, reconnect and open the site again to restore offline access.
+The Install button stays hidden in the standalone window and in browsers without the API. If you clear site data, reconnect and open the site again to restore offline access.
 
 To update an existing local installation, start the updated server on the original host, port, and path. Open the app and allow the new files to download. If the old version persists, close all app windows and tabs, then reopen the app.
 

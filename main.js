@@ -184,7 +184,6 @@ async function prepareOffline() {
         if (worker.state === 'redundant') reject(new Error('Offline cache installation failed'))
       })
     })
-    if ($('[role=alert]').hidden) message('Ready for offline use.')
   }
   await navigator.serviceWorker.ready
 

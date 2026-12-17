@@ -10,8 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def exercise(chromium, mode, profile, base):
-    def launch():
-        return chromium.launch_persistent_context(profile, executable_path=shutil.which('chromium'))
+    def launch(supported=True):
+        directory = Path(profile) / ('supported' if supported else 'unsupported')
+        return chromium.launch_persistent_context(directory, executable_path=shutil.which('chromium'))
 
     # Use Vite's server API so closing stdin shuts down the server on all platforms.
     factory = 'createServer' if mode == 'dev' else 'preview'
@@ -26,16 +27,24 @@ def exercise(chromium, mode, profile, base):
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
         url = server.stdout.readline().strip()
         assert url.startswith('http://localhost:') and url.endswith(base), url
-        with launch() as browser:
-            tab = browser.pages[0]
-            tab.add_init_script("Object.defineProperty(navigator, 'install', {value: async () => {}})")
-            tab.goto(url)
-            expect(tab.locator('#install')).to_be_visible(timeout=15000)
-            expect(tab.locator('[role=alert]')).to_have_text('Ready for offline use.')
-            assert tab.evaluate('!!navigator.serviceWorker.controller')
-            expect(tab.locator('#welcome')).to_be_visible()
-            if mode == 'dev':
-                expect(tab.locator('script[src$="/@vite/client"]')).to_have_count(1)
+        for supported in (False, True):
+            # Use separate profiles so each case exercises the first download.
+            with launch(supported) as browser:
+                tab = browser.pages[0]
+                api = 'async () => {}' if supported else 'undefined'
+                tab.add_init_script(f"Object.defineProperty(navigator, 'install', {{value: {api}}})")
+                tab.goto(url)
+                if supported:
+                    expect(tab.locator('#install')).to_be_visible(timeout=15000)
+                else:
+                    tab.wait_for_function('navigator.serviceWorker.controller !== null', timeout=15000)
+                    expect(tab.locator('#install')).to_be_hidden()
+                assert tab.evaluate('!!navigator.serviceWorker.controller')
+                expect(tab.locator('[role=alert]')).to_be_hidden()
+                expect(tab.locator('[role=alert]')).to_have_text('')
+                expect(tab.locator('#welcome')).to_be_visible()
+                if mode == 'dev':
+                    expect(tab.locator('script[src$="/@vite/client"]')).to_have_count(1)
         server.stdin.close()
         assert server.wait(timeout=10) == 0
 

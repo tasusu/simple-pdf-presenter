@@ -1,6 +1,16 @@
 # Simple PDF Presenter
 
-Present PDF slides in your browser, follow links to appendix slides, and draw on each page. Simple PDF Presenter uses [PDF.js](https://mozilla.github.io/pdf.js/) to render PDFs and [Drauu](https://github.com/made-in-common/drauu) for annotations. It works with Beamer presentations and other PDFs.
+**Simple PDF presenter** is a lightweight presentation tool designed for PDF presentation such as beamer. It uses [PDF.js](https://mozilla.github.io/pdf.js/) to render PDFs and [Drauu](https://github.com/made-in-common/drauu) for annotations.
+You can try it on demo site and can even install it as offline web app.
+The code is written by OpenAI codex.
+
+## Features
+- hand drawing (pen and highlighter) on each page
+- follow PDF hyperlinks
+- Surface pen eraser support
+- thumbnail overview for quick navigation
+- installable as offline app
+- Japanese font support
 
 ## Open a PDF
 
@@ -41,6 +51,17 @@ Touch the screen with the eraser end of a Surface Pen to erase strokes temporari
 Reload the page with **F5** to return to the same slide. The URL fragment contains the filename, file ID, and page number. The browser stores up to five recent PDFs in IndexedDB for the same origin (including the port) and deployment path. Opening a sixth distinct PDF removes the least recently opened PDF and its annotations together. On HTTPS or localhost, selecting the same file again restores its annotations if the filename and file contents match. A revised file with the same name opens with a separate set of annotations.
 
 Sharing the URL does not transfer the PDF or its annotations to another device. Clearing site data removes both.
+
+## Install and use offline
+
+1. Open the HTTPS site or localhost in Chrome or Edge with the Web Install API (`navigator.install()`) enabled.
+2. Wait for **Ready for offline use.** The browser saves the app and PDF.js resources, including character maps for Japanese PDFs.
+3. Click **Install** in the header and confirm the browser prompt.
+4. Launch **Simple PDF Presenter** from your device’s app list. You can now stop the local server and open PDFs offline.
+
+The Install button appears after offline setup finishes. It stays hidden in the standalone window and in browsers without the API. If you clear site data, reconnect and open the site again to restore offline access.
+
+To update an existing local installation, start the updated server on the original host, port, and path. Open the app and allow the new files to download. If the old version persists, close all app windows and tabs, then reopen the app.
 
 ## Run locally
 
@@ -110,17 +131,6 @@ jobs:
         id: deployment
 ```
 
-## Install and use offline
-
-1. Open the HTTPS site or localhost in Chrome or Edge with the Web Install API (`navigator.install()`) enabled.
-2. Wait for **Ready for offline use.** The browser saves the app and PDF.js resources, including character maps for Japanese PDFs.
-3. Click **Install** in the header and confirm the browser prompt.
-4. Launch **Simple PDF Presenter** from your device’s app list. You can now stop the local server and open PDFs offline.
-
-The Install button appears after offline setup finishes. It stays hidden in the standalone window and in browsers without the API. If you clear site data, reconnect and open the site again to restore offline access.
-
-To update an existing local installation, start the updated server on the original host, port, and path. Open the app and allow the new files to download. If the old version persists, close all app windows and tabs, then reopen the app.
-
 ## Regression tests
 
 Use Python 3, Playwright, and Chromium. The tests use Chromium on your PATH if available, or the browser installed by Playwright. The link history test also requires TeX Live with Beamer and `pdflatex`.
@@ -140,3 +150,7 @@ The link history test compiles `tests/appendix.tex` in a temporary directory and
 The offline test covers both the root and the project path. It stubs the install API to check button visibility. The subpath test uses ReportLab to generate a PDF with a Japanese CID font. It serves three production builds on one origin, checks Chromium’s manifest and installability diagnostics, verifies cache isolation, then restarts Chromium without the server to check CMap loading and page restoration. These tests do not install an app in the operating system.
 
 The annotation test checks migration of existing PDFs, reloads after drawing and editing, thumbnail overlays, and eviction of the least recently opened PDF and its annotations.
+
+## License
+
+This project is licensed under the MIT License.

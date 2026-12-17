@@ -32,13 +32,15 @@ Page turns and thumbnail jumps do not add history entries. If you move from page
 
 ### Annotate slides
 
-Annotations stay on their pages as you present and appear in the slide overview. **Reloading or switching files clears annotations.** The original PDF stays unchanged.
+The browser saves pen and highlighter strokes on each page as you draw. Erasing, clearing a page, and undoing a change also update the saved annotations. Reloading restores the latest drawings on slides and thumbnails. The undo history resets when you reload or switch files. The original PDF stays unchanged.
 
 Touch the screen with the eraser end of a Surface Pen to erase strokes temporarily. Lift it to restore the previous tool, color, width, and opacity. This requires a browser that recognizes the eraser end.
 
 ### Restore a presentation
 
-Reload the page with **F5** to return to the same slide. The URL fragment contains the filename, file ID, and page number. The browser stores up to five recent PDFs in IndexedDB for the same origin (including the port) and deployment path. Sharing the URL does not transfer the PDF to another device. Clearing site data removes saved PDFs.
+Reload the page with **F5** to return to the same slide. The URL fragment contains the filename, file ID, and page number. The browser stores up to five recent PDFs in IndexedDB for the same origin (including the port) and deployment path. Opening a sixth distinct PDF removes the least recently opened PDF and its annotations together. On HTTPS or localhost, selecting the same file again restores its annotations if the filename and file contents match. A revised file with the same name opens with a separate set of annotations.
+
+Sharing the URL does not transfer the PDF or its annotations to another device. Clearing site data removes both.
 
 ## Run locally
 
@@ -128,6 +130,7 @@ python -m pip install playwright reportlab
 python -m playwright install chromium
 npm run build
 python tests/link_history.py
+python -B tests/annotations.py
 python tests/offline.py
 python -B tests/subpath.py
 ```
@@ -135,3 +138,5 @@ python -B tests/subpath.py
 The link history test compiles `tests/appendix.tex` in a temporary directory and checks navigation in the production build. The offline test stops the development and preview servers in turn, restarts Chromium with the same temporary profile, and verifies that PDFs still open.
 
 The offline test covers both the root and the project path. It stubs the install API to check button visibility. The subpath test uses ReportLab to generate a PDF with a Japanese CID font. It serves three production builds on one origin, checks Chromium’s manifest and installability diagnostics, verifies cache isolation, then restarts Chromium without the server to check CMap loading and page restoration. These tests do not install an app in the operating system.
+
+The annotation test checks migration of existing PDFs, reloads after drawing and editing, thumbnail overlays, and eviction of the least recently opened PDF and its annotations.

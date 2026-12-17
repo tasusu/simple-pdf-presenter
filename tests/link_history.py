@@ -83,6 +83,7 @@ def exercise(tab, url, fixture):
     expect(forward).to_be_enabled()
     back.click()
     at(2)
+    expect(ink).to_have_attribute('d', stroke)
     key('v')
     jump.nth(1).click()
     at(3)

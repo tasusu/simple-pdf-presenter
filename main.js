@@ -1,5 +1,5 @@
 import { pageLinks } from './pdf-links.js'
-import { readPdf, savePdf } from './pdf-store.js'
+import { readPdf, savePage, savePdf } from './pdf-store.js'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { createDrauu } from 'drauu'
@@ -100,6 +100,33 @@ ink.addEventListener('pointerdown', event => {
   )
 }, { capture: true })
 
+// Persist only the visible paths, never SVG markup or the undo stack.
+function persistInk() {
+  if (!fileKey || !current) return
+  const key = fileKey
+  const strokes = history().at(-1).map(path => ({
+    d: path.getAttribute('d'),
+    color: path.getAttribute('stroke'),
+    width: path.getAttribute('stroke-width'),
+  }))
+  savePage(key, current, strokes).then(saved => {
+    if (!saved && key === fileKey) message('This PDF is no longer saved. Reopen it to save new annotations.')
+  }).catch(error => {
+    console.warn('Could not save annotations', error)
+    if (key === fileKey) message('Could not save annotations. Check your browser storage.')
+  })
+}
+
+function restoreStroke({ d, color, width }) {
+  const path = document.createElementNS(ink.namespaceURI, 'path')
+  path.setAttribute('d', d)
+  path.setAttribute('stroke', color)
+  path.setAttribute('stroke-width', width)
+  path.setAttribute('stroke-linecap', 'round')
+  path.setAttribute('fill', width === '0' ? color : 'transparent')
+  return path
+}
+
 function restore() {
   pen.clear()
   ink.replaceChildren(...history().at(-1))
@@ -115,6 +142,7 @@ pen.on('end', () => {
   if (ink.childElementCount !== stack.at(-1).length) {
     stack.push([...ink.children])
     if (stack.length > 101) stack.shift()
+    persistInk()
   }
   if (eraserContact) {
     eraserContact = null
@@ -126,11 +154,13 @@ pen.on('end', () => {
 $('#undo').onclick = () => {
   if (pen.drawing || history().length < 2) return
   history().pop()
+  persistInk()
   restore()
 }
 $('#clear').onclick = () => {
   if (pen.drawing) return
   history().push([])
+  persistInk()
   restore()
 }
 
@@ -245,26 +275,32 @@ async function openPdf(file, savedKey, page = 1) {
   const id = ++loadId
   const base = new URL('pdfjs/', appBase).href
   try {
+    // PDF.js transfers the buffer to its worker, so start hashing first.
+    const data = await file.arrayBuffer()
+    const hash = crypto.subtle?.digest('SHA-256', data).catch(() => null)
     const doc = await getDocument({
-      data: await file.arrayBuffer(), cMapUrl: base + 'cmaps/', cMapPacked: true,
+      data, cMapUrl: base + 'cmaps/', cMapPacked: true,
       standardFontDataUrl: base + 'standard_fonts/', wasmUrl: base + 'wasm/',
       iccUrl: base + 'iccs/', isEvalSupported: false,
     }).promise
     if (id !== loadId) return doc.loadingTask.destroy()
-    let key = savedKey
-    if (!key) {
-      try {
-        key = await savePdf(file)
-      } catch (error) {
-        console.warn('Could not cache PDF', error)
-      }
-      if (id !== loadId) return doc.loadingTask.destroy()
+    const bytes = await hash
+    if (id !== loadId) return doc.loadingTask.destroy()
+    let key, notes = []
+    try {
+      const digest = bytes && new Uint8Array(bytes).join('-')
+      const saved = await savePdf(file, digest, savedKey)
+      key = saved.key
+      notes = saved.notes
+    } catch (error) {
+      console.warn('Could not cache PDF', error)
     }
+    if (id !== loadId) return doc.loadingTask.destroy()
     $('[role=alert]').hidden = true
     fileKey = key
     if (!key) {
       window.history.replaceState(null, '', location.pathname + location.search)
-      message('Could not save the PDF locally. If you reload, open the file again.')
+      message('Could not save this PDF or its annotations locally.')
     }
     slides.close()
     const previous = pdf
@@ -277,6 +313,7 @@ async function openPdf(file, savedKey, page = 1) {
       : { back: [], forward: [] }
     pendingTrail = null
     histories.clear()
+    for (const { page, strokes } of notes) histories.set(page, [strokes.map(restoreStroke)])
     $('#name').textContent = file.name
     document.body.classList.remove('welcome')
     await render()

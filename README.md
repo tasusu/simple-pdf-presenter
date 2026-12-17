@@ -1,7 +1,10 @@
 # Simple PDF Presenter
 
 **Simple PDF presenter** is a lightweight presentation tool designed for PDF presentation such as beamer. It uses [PDF.js](https://mozilla.github.io/pdf.js/) to render PDFs and [Drauu](https://github.com/made-in-common/drauu) for annotations.
-You can try it on demo site and can even install it as offline web app.
+
+**Live demo** — [https://tasusu.github.io/simple-pdf-presenter/](https://tasusu.github.io/simple-pdf-presenter/)
+
+You can also install the app for offline use.
 The code is written by OpenAI codex.
 
 ## Features
@@ -74,7 +77,7 @@ npm run dev
 
 Open the URL printed by Vite, usually `http://localhost:5173/`. Restart the development server to include recent changes in the offline build.
 
-For production, run `npm run build` and serve the contents of `dist/` at the root of an HTTPS site. Run `npm run preview` to preview the build locally, usually at `http://localhost:4173/`.
+For production, run `npm run build` and serve the contents of `docs/` at the root of an HTTPS site. Run `npm run preview` to preview the build locally, usually at `http://localhost:4173/`.
 
 ## Deploy under a subdirectory
 
@@ -82,17 +85,24 @@ The default base is `/`. To publish at `https://tasusu.github.io/simple-pdf-pres
 
 ```sh
 npm ci
-npm run build -- --base /simple-pdf-presenter/
+npm run build:pages
 npm run preview -- --base /simple-pdf-presenter/
 ```
 
 Visit `http://localhost:4173/simple-pdf-presenter/` or the address printed by Vite. For live development, run `npm run dev -- --base /simple-pdf-presenter/`. The development server builds its offline copy with the same base on startup.
 
-Replace `/simple-pdf-presenter/` with any same-origin directory path, such as `/talks/demo/`. Include both slashes. Serve the **contents** of `dist/` at that path, with `index.html`, `sw.js`, and `manifest.webmanifest` directly inside it. Rebuild when the path changes. Use HTTPS or localhost for service workers and installation.
+For another directory, use `npm run build -- --base /talks/demo/` and `npm run preview -- --base /talks/demo/` with your own path. Include both slashes. Serve the **contents** of `docs/` at that path, with `index.html`, `sw.js`, and `manifest.webmanifest` directly inside it. Rebuild when the path changes. Use HTTPS or localhost for service workers and installation.
 
 Each path has a separate app ID, service worker scope, static cache, and recent PDF database. A move to a new path creates a separate installation. Existing root installations keep their saved PDFs. Paths on the same origin share browser storage permissions and quota. Use separate origins for mutually untrusted sites.
 
-### Publish a GitHub Pages project site
+### Publish from the docs folder on GitHub Pages
+
+1. Run `npm ci` and `npm run build:pages` to generate `docs/` for this repository. The regular `npm run build` targets the site root and overwrites the same folder.
+2. Commit the entire `docs/` folder, including `.nojekyll`, and push it to the publishing branch.
+3. Under **Settings → Pages**, select **Deploy from a branch**, choose the publishing branch and **/docs**, then click **Save**.
+4. After deployment, open [Simple PDF Presenter](https://tasusu.github.io/simple-pdf-presenter/). Rebuild with `npm run build:pages` and commit the updated folder for each release.
+
+### Alternative deployment with GitHub Actions
 
 1. In **Settings → Pages**, select **GitHub Actions** as the source.
 2. Save the workflow below as `.github/workflows/pages.yml` on the default branch. It uses the base path reported by Pages and falls back to `/` for a root site.
@@ -126,7 +136,7 @@ jobs:
           PAGES_BASE: ${{ steps.pages.outputs.base_path }}
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: docs
       - uses: actions/deploy-pages@v4
         id: deployment
 ```

@@ -6,6 +6,7 @@ import { viteStaticCopy } from 'vite-plugin-static-copy'
 
 export default defineConfig(({ command, isPreview }) => ({
   base: '/',
+  build: { outDir: 'docs' },
   // Serve a bundled fallback alongside Vite's live modules at the same origin.
   publicDir: command === 'serve' && !isPreview ? '.folio-offline' : 'public',
   plugins: [
@@ -37,7 +38,7 @@ export default defineConfig(({ command, isPreview }) => ({
         manifest.id = this.environment.config.base
         writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
         const files = readdirSync(dir, { recursive: true, withFileTypes: true })
-          .filter(entry => entry.isFile() && entry.name !== 'sw.js')
+          .filter(entry => entry.isFile() && entry.name !== 'sw.js' && entry.name !== '.nojekyll')
           .map(entry => join(entry.parentPath, entry.name))
           .sort()
         const assets = files.map(file => relative(dir, file).replaceAll('\\', '/'))
@@ -49,6 +50,8 @@ export default defineConfig(({ command, isPreview }) => ({
           'const ASSETS = ' + JSON.stringify(assets),
           readFileSync('sw.js', 'utf8'),
         ].join('\n'))
+        // GitHub Pages should serve the built files directly.
+        if (dir === 'docs') writeFileSync(join(dir, '.nojekyll'), '')
       },
     },
   ],

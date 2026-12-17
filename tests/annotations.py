@@ -107,7 +107,7 @@ def exercise(browser, url):
 
 
 if __name__ == '__main__':
-    handler = partial(StaticFiles, directory=str(ROOT / 'dist'))
+    handler = partial(StaticFiles, directory=str(ROOT / 'docs'))
     with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:

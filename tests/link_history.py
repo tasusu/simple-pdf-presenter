@@ -119,7 +119,7 @@ if __name__ == '__main__':
         subprocess.run(['pdflatex', '-no-shell-escape', '-halt-on-error',
                         '-interaction=batchmode', ROOT / 'tests/appendix.tex'],
                        cwd=tmp, check=True)
-        handler = partial(StaticFiles, directory=str(ROOT / 'dist'))
+        handler = partial(StaticFiles, directory=str(ROOT / 'docs'))
         with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
